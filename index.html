@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ttwPwfHMMPryMt8MY1BJxnmcpuTkqWLmAIRKbzWJDHU='; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<title>G&amp;D - retorno do Google</title>
+</head>
+<body>
+<p id="msg">Redirecionando para o sistema...</p>
+<script>(function () {
+  'use strict';
+  // G&D Contabil (174) - passagem do retorno do Google (OAuth), hospedada FORA da HostGator.
+  // O Google volta aqui com ?state=&code=&iss=https://accounts.google.com&scope=...; o ModSecurity da
+  // HostGator barra o iss (406). Esta pagina so repassa state e code (ou error) ao endereco FIXO abaixo.
+  // Nao guarda nada, nao carrega nada de fora, nao aceita destino vindo do endereco (nao e redirecionador aberto).
+  var DESTINO = 'https://www.gedcontabil.com.br/google-drive';
+  function montar(busca) {
+    var q = new URLSearchParams(busca);
+    function pega(k, re, max) {
+      var v = q.get(k);
+      return v !== null && v.length <= max && re.test(v) ? v : null;
+    }
+    var state = pega('state', /^[a-f0-9]{48}$/, 48);
+    var code = pega('code', /^[A-Za-z0-9\/_.\-]{10,600}$/, 600);
+    var error = pega('error', /^[a-z_]{3,40}$/, 40);
+    if (state === null || (code === null && error === null)) { return null; }
+    var p = new URLSearchParams();
+    p.set('state', state);
+    if (code !== null) { p.set('code', code); } else { p.set('error', error); }
+    return DESTINO + '?' + p.toString();
+  }
+  if (typeof window === 'undefined') { this.montar = montar; return; }
+  var alvo = montar(window.location.search);
+  if (alvo !== null) {
+    window.location.replace(alvo);
+  } else {
+    document.getElementById('msg').textContent = 'Retorno do Google incompleto. Volte ao sistema e clique em "Conectar ao Google" de novo.';
+  }
+}).call(this);
+</script>
+</body>
+</html>
